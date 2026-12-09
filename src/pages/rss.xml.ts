@@ -8,6 +8,7 @@ export const GET: APIRoute = async (context) => {
 	const siteUrl = (context.site ?? site.url).toString().replace(/\/$/, '');
 	const blogPosts = await getCollection('blog');
 
+	// Projects have no publication date, so they carry none instead of a fabricated one.
 	const projectItems = projects.map((project) => {
 		const projectUrl =
 			project.links.find((l) => l.label === 'Live demo')?.href ??
@@ -18,7 +19,6 @@ export const GET: APIRoute = async (context) => {
 			title: project.name,
 			description: `${project.tagline} Technologies: ${project.stack.join(', ')}.`,
 			link: projectUrl,
-			pubDate: new Date('2026-01-01'),
 			categories: project.stack,
 		};
 	});
@@ -31,17 +31,14 @@ export const GET: APIRoute = async (context) => {
 			link: `${siteUrl}/blog/${post.id}/`,
 			pubDate: post.data.pubDate,
 			categories: post.data.tags,
-		}));
-
-	const allItems = [...blogItems, ...projectItems].sort(
-		(a, b) => b.pubDate.getTime() - a.pubDate.getTime(),
-	);
+		}))
+		.sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime());
 
 	return rss({
 		title: `${site.name} — Blog & Projects`,
 		description: site.description,
 		site: siteUrl,
-		items: allItems,
+		items: [...blogItems, ...projectItems],
 		customData: `<language>en-us</language>`,
 	});
 };
